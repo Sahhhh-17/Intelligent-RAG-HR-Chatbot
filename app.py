@@ -4,246 +4,454 @@ import re
 from pypdf import PdfReader
 from google import genai
 
-# ---------------- PAGE CONFIG ----------------
+# ==================================================
+# 1. PAGE CONFIGURATION
+# ==================================================
+
 st.set_page_config(
-    page_title="Intelligent RAG HR Assistant",
+    page_title="NexaHR | Intelligent HR Assistant",
     page_icon="🤖",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# ---------------- CUSTOM DESIGN ----------------
+# ==================================================
+# 2. PROFESSIONAL UI DESIGN
+# ==================================================
+
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
 .stApp {
-    background: linear-gradient(135deg, #eef2ff, #f5f3ff, #eff6ff);
+    background: #f4f6fc;
 }
 
-.main-title {
-    background: linear-gradient(90deg, #4338ca, #7c3aed, #2563eb);
-    padding: 25px;
-    border-radius: 18px;
-    color: white;
-    text-align: center;
-    margin-bottom: 20px;
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #101b3c, #252d59);
 }
 
-.main-title h1 {
+[data-testid="stSidebar"] * {
     color: white;
+}
+
+.hero {
+    background: linear-gradient(120deg, #111c40, #3730a3, #6d28d9);
+    padding: 34px;
+    border-radius: 20px;
+    color: white;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 25px rgba(30, 41, 90, 0.15);
+}
+
+.hero h1 {
+    color: white !important;
     font-size: 34px;
+    font-weight: 800;
+    margin-bottom: 8px;
 }
 
-.main-title p {
+.hero p {
     color: #e0e7ff;
-    font-size: 16px;
+    font-size: 15px;
+    margin-bottom: 0;
 }
 
-.stChatMessage {
+.section-heading {
+    color: #172554;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.metric-card {
     background: white;
+    padding: 19px;
     border-radius: 15px;
-    padding: 12px;
-    border: 1px solid #ddd6fe;
+    border: 1px solid #e0e7ff;
+    box-shadow: 0 3px 12px rgba(30, 41, 90, 0.05);
 }
 
-div.stButton > button {
-    background: linear-gradient(90deg, #4f46e5, #7c3aed);
-    color: white;
-    border: none;
-    border-radius: 10px;
+.metric-title {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
 }
 
-.source-card {
-    background: #ffffff;
-    border-left: 5px solid #7c3aed;
-    padding: 14px;
-    border-radius: 10px;
-    margin: 8px 0;
+.metric-value {
+    color: #172554;
+    font-size: 24px;
+    font-weight: 800;
+    margin-top: 5px;
 }
 
-.info-card {
+.feature-card {
     background: white;
-    padding: 16px;
+    padding: 18px;
+    border: 1px solid #e0e7ff;
     border-radius: 14px;
-    border: 1px solid #ddd6fe;
-    text-align: center;
+    min-height: 115px;
 }
 
-footer {
-    visibility: hidden;
+.feature-card h4 {
+    color: #312e81;
+    margin-bottom: 7px;
+}
+
+.feature-card p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+h2, h3 {
+    color: #172554 !important;
+    font-weight: 800 !important;
+}
+
+[data-testid="stChatMessage"] {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    padding: 13px;
+    margin-bottom: 12px;
+}
+
+[data-testid="stChatInput"] {
+    border: 1px solid #c7d2fe;
+    border-radius: 14px;
+}
+
+.stButton button {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+[data-testid="stExpander"] {
+    background: white;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+}
+
+.footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 12px;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- HEADER ----------------
+# ==================================================
+# 3. HEADER
+# ==================================================
+
 st.markdown("""
-<div class="main-title">
-    <h1>🤖 Intelligent RAG HR Assistant</h1>
-    <p>Your Smart AI-Powered Human Resource Helpdesk</p>
+<div class="hero">
+    <h1>🤖 NexaHR</h1>
+    <p>INTELLIGENT RAG-POWERED HR HELP DESK</p>
+    <p>Your AI-powered assistant for smarter employee support.</p>
 </div>
 """, unsafe_allow_html=True)
 
-# ---------------- SIDEBAR ----------------
-with st.sidebar:
-    st.markdown("## 💜 HR Assistant")
-    st.write("Welcome! Ask questions about company HR policies.")
+# ==================================================
+# 4. SESSION STATE
+# ==================================================
 
-    st.divider()
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-    st.markdown("### 📚 Available Topics")
-    st.write("🟣 Leave Policies")
-    st.write("🔵 Salary & Benefits")
-    st.write("🟢 Work From Home")
-    st.write("🟠 Travel & Expenses")
-    st.write("🔴 Code of Conduct")
-    st.write("🟡 Employee Guidelines")
+if "selected_question" not in st.session_state:
+    st.session_state.selected_question = ""
 
-    st.divider()
+# ==================================================
+# 5. LOAD HR PDF DOCUMENTS
+# ==================================================
 
-    st.markdown("### ✨ Features")
-    st.write("• AI-powered answers")
-    st.write("• PDF document retrieval")
-    st.write("• Source and page references")
-    st.write("• HR policy-based responses")
-
-    if st.button("🗑️ Clear Chat"):
-        st.session_state.messages = []
-        st.rerun()
-
-# ---------------- API CONNECTION ----------------
-try:
-    api_key = st.secrets["GEMINI_API_KEY"]
-    client = genai.Client(api_key=api_key)
-except Exception:
-    st.error("Gemini API key is missing. Please configure it in Streamlit Secrets.")
-    st.stop()
-
-# ---------------- LOAD DOCUMENTS ----------------
 @st.cache_data
 def load_documents():
+
     documents = []
     folder = "hr_documents"
 
-    if not os.path.exists(folder):
-        raise FileNotFoundError("hr_documents folder not found.")
+    if not os.path.isdir(folder):
+        raise FileNotFoundError(
+            "The hr_documents folder was not found."
+        )
 
-    for filename in os.listdir(folder):
+    for filename in sorted(os.listdir(folder)):
+
         if filename.lower().endswith(".pdf"):
-            path = os.path.join(folder, filename)
-            reader = PdfReader(path)
 
-            for page_number, page in enumerate(reader.pages, start=1):
-                text = page.extract_text() or ""
+            filepath = os.path.join(folder, filename)
 
-                if text.strip():
+            reader = PdfReader(filepath)
+
+            for page_number, page in enumerate(
+                reader.pages, start=1
+            ):
+
+                page_text = page.extract_text() or ""
+
+                if page_text.strip():
+
                     documents.append({
-                        "text": text,
+                        "text": page_text,
                         "source": filename,
                         "page": page_number
                     })
 
     if not documents:
-        raise ValueError("No readable HR PDF documents found.")
+        raise ValueError(
+            "No readable PDF documents were found."
+        )
 
     return documents
 
 
-documents = load_documents()
+try:
+    documents = load_documents()
 
-# ---------------- CREATE CHUNKS ----------------
+except Exception as error:
+    st.error(f"Document loading error: {error}")
+    st.stop()
+
+# ==================================================
+# 6. CREATE TEXT CHUNKS
+# ==================================================
+
 def create_chunks():
-    chunks = []
 
-    for doc in documents:
-        text = doc["text"]
+    all_chunks = []
 
-        for i in range(0, len(text), 800):
-            part = text[i:i + 800]
+    for document in documents:
 
-            if part.strip():
-                chunks.append({
-                    "text": part,
-                    "source": doc["source"],
-                    "page": doc["page"]
+        text = document["text"]
+
+        chunk_size = 900
+        overlap = 150
+
+        start = 0
+
+        while start < len(text):
+
+            end = start + chunk_size
+
+            chunk_text = text[start:end]
+
+            if chunk_text.strip():
+
+                all_chunks.append({
+                    "text": chunk_text,
+                    "source": document["source"],
+                    "page": document["page"]
                 })
 
-    return chunks
+            start += chunk_size - overlap
+
+    return all_chunks
 
 
 chunks = create_chunks()
 
-# ---------------- RETRIEVAL ----------------
-def retrieve_context(question):
-    question_words = set(
-        re.findall(r"[a-zA-Z0-9]+", question.lower())
+# ==================================================
+# 7. KEYWORD-BASED RETRIEVAL
+# ==================================================
+
+STOP_WORDS = {
+    "the", "is", "are", "a", "an", "of", "to",
+    "in", "for", "what", "how", "when", "does",
+    "do", "can", "i", "we", "you", "and", "on",
+    "who", "which", "where", "with", "my", "me",
+    "please", "tell", "about", "company", "employee"
+}
+
+
+def tokenize(text):
+
+    words = re.findall(
+        r"[a-zA-Z0-9]+",
+        text.lower()
     )
 
-    stop_words = {
-        "the", "is", "are", "a", "an", "of", "to",
-        "in", "for", "what", "how", "when", "does",
-        "do", "can", "i", "we", "you", "and", "on",
-        "who", "which", "where", "with", "my"
-    }
+    return [
+        word for word in words
+        if word not in STOP_WORDS
+    ]
 
-    question_words -= stop_words
 
-    scored_chunks = []
+def retrieve_context(question):
+
+    question_words = tokenize(question)
+
+    if not question_words:
+        return []
+
+    scored_results = []
 
     for chunk in chunks:
-        text_words = set(
-            re.findall(r"[a-zA-Z0-9]+", chunk["text"].lower())
-        )
 
-        score = len(question_words.intersection(text_words))
+        chunk_words = tokenize(chunk["text"])
+
+        word_counts = {}
+
+        for word in chunk_words:
+            word_counts[word] = (
+                word_counts.get(word, 0) + 1
+            )
+
+        score = 0
+
+        for word in question_words:
+
+            if word in word_counts:
+                score += 1 + min(
+                    word_counts[word] - 1, 2
+                ) * 0.2
 
         if score > 0:
-            scored_chunks.append((score, chunk))
 
-    scored_chunks.sort(
+            scored_results.append(
+                (score, chunk)
+            )
+
+    scored_results.sort(
         key=lambda item: item[0],
         reverse=True
     )
 
-    return [
-        chunk for score, chunk in scored_chunks[:5]
-    ]
+    # Avoid returning duplicate pages
+    selected = []
+    seen = set()
+
+    for score, chunk in scored_results:
+
+        key = (
+            chunk["source"],
+            chunk["page"]
+        )
+
+        if key not in seen:
+
+            selected.append(chunk)
+            seen.add(key)
+
+        if len(selected) == 5:
+            break
+
+    return selected
 
 
-# ---------------- AI ANSWER ----------------
-def ask_bot(question):
+# ==================================================
+# 8. GEMINI AI CONNECTION
+# ==================================================
+
+try:
+
+    api_key = st.secrets["GEMINI_API_KEY"]
+
+    client = genai.Client(
+        api_key=api_key
+    )
+
+except Exception:
+    st.error(
+        "Gemini API key is missing. "
+        "Please configure GEMINI_API_KEY in Streamlit Secrets."
+    )
+    st.stop()
+
+
+# ==================================================
+# 9. OUT-OF-SCOPE CHECK
+# ==================================================
+
+def is_hr_question(question):
+
+    words = set(tokenize(question))
+
+    hr_keywords = {
+        "leave", "salary", "payroll", "holiday",
+        "maternity", "paternity", "sick", "earned",
+        "employee", "employment", "benefit", "insurance",
+        "policy", "office", "work", "remote", "home",
+        "travel", "expense", "allowance", "reimbursement",
+        "resignation", "notice", "joining", "onboarding",
+        "separation", "performance", "review", "pip",
+        "conduct", "harassment", "posh", "security",
+        "password", "data", "gift", "esop", "company",
+        "l4", "revenue", "opening", "vacancy", "recruitment",
+        "working", "hours", "attendance", "probation"
+    }
+
+    return bool(words.intersection(hr_keywords))
+
+
+# ==================================================
+# 10. GENERATE ANSWER
+# ==================================================
+
+def generate_answer(question):
+
+    if not is_hr_question(question):
+
+        return (
+            "I'm sorry, I can only assist with questions "
+            "related to the HR policies and information "
+            "available in the provided company documents. "
+            "Please ask me an HR-related question."
+        ), []
+
     results = retrieve_context(question)
 
     if not results:
+
         return (
-            "This information is not available in the provided HR documents.",
-            []
-        )
+            "I couldn't find relevant information in the "
+            "provided HR documents. Please contact your "
+            "HR department for clarification."
+        ), []
 
     context = ""
 
     for item in results:
-        context += (
-            f"\nSource: {item['source']}, "
-            f"Page: {item['page']}\n"
-            f"{item['text']}\n"
-        )
+
+        context += f"""
+PDF: {item['source']}
+PAGE: {item['page']}
+
+CONTENT:
+{item['text']}
+
+-------------------------
+"""
 
     prompt = f"""
-You are an HR policy assistant.
+You are NexaHR, a professional company HR helpdesk assistant.
 
-Answer using ONLY the supplied HR document context.
+YOUR RESPONSIBILITIES:
 
-Do not invent facts.
-If the answer is not present in the context,
-say that the information is not available
-in the provided HR documents.
+1. Answer employee questions using only the provided HR context.
+2. Give clear, accurate and professional answers.
+3. Never invent company policies, figures, dates or benefits.
+4. If information is missing, clearly say it was not found.
+5. Use simple and professional English.
+6. Include relevant PDF filenames and page numbers.
+7. Do not treat unrelated text as company policy.
+8. If the question is not answerable from the context,
+   say so instead of guessing.
 
-Include the PDF filename and page number
-supporting your answer.
+HR DOCUMENT CONTEXT:
 
-DOCUMENT CONTEXT:
 {context}
 
-USER QUESTION:
+EMPLOYEE QUESTION:
+
 {question}
+
+Provide the answer in a clear and helpful format.
 """
 
     response = client.models.generate_content(
@@ -251,54 +459,289 @@ USER QUESTION:
         contents=prompt
     )
 
-    return response.text, results
+    answer = response.text
+
+    if not answer:
+        answer = (
+            "I could not generate an answer. "
+            "Please try again."
+        )
+
+    return answer, results
 
 
-# ---------------- CHAT INTERFACE ----------------
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+# ==================================================
+# 11. SIDEBAR
+# ==================================================
 
-st.markdown("### 💬 Chat with your HR Assistant")
-st.caption("Ask anything related to the available company HR documents.")
+with st.sidebar:
+
+    st.markdown("# 💜 NexaHR")
+
+    st.caption("INTELLIGENT HR HELP DESK")
+
+    st.divider()
+
+    st.markdown("### 🏢 Workspace")
+
+    st.write("Welcome to your HR assistant.")
+
+    st.divider()
+
+    st.markdown("### 📚 HR Knowledge Base")
+
+    st.write("📄 Company Profile")
+    st.write("📘 Employee Handbook")
+    st.write("🌿 Leave Policy")
+    st.write("🏠 Work From Home")
+    st.write("💼 Compensation & Benefits")
+    st.write("✈️ Travel & Expenses")
+    st.write("🔐 IT & Data Security")
+    st.write("⚖️ Code of Conduct")
+    st.write("👥 Performance & Employee Policies")
+
+    st.divider()
+
+    st.markdown("### ⚙️ Assistant Information")
+
+    st.write(f"📁 Documents loaded: {len(set(d['source'] for d in documents))}")
+    st.write(f"📄 Pages indexed: {len(documents)}")
+    st.write(f"🧩 Text chunks: {len(chunks)}")
+
+    st.divider()
+
+    if st.button(
+        "🗑️ Clear Conversation",
+        use_container_width=True
+    ):
+
+        st.session_state.messages = []
+        st.session_state.selected_question = ""
+        st.rerun()
+
+    st.caption("Powered by Gemini AI and Streamlit")
+
+
+# ==================================================
+# 12. DASHBOARD METRICS
+# ==================================================
+
+st.markdown(
+    '<div class="section-heading">📊 HR Assistant Dashboard</div>',
+    unsafe_allow_html=True
+)
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">HR DOCUMENTS</div>
+        <div class="metric-value">
+            {len(set(d['source'] for d in documents))}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col2:
+
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">PAGES PROCESSED</div>
+        <div class="metric-value">
+            {len(documents)}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col3:
+
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">KNOWLEDGE CHUNKS</div>
+        <div class="metric-value">
+            {len(chunks)}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+st.write("")
+
+# ==================================================
+# 13. FEATURE CARDS
+# ==================================================
+
+st.markdown(
+    '<div class="section-heading">✨ What Can NexaHR Do?</div>',
+    unsafe_allow_html=True
+)
+
+f1, f2, f3 = st.columns(3)
+
+with f1:
+
+    st.markdown("""
+    <div class="feature-card">
+        <h4>📚 Policy Search</h4>
+        <p>Find relevant information from company HR documents.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+with f2:
+
+    st.markdown("""
+    <div class="feature-card">
+        <h4>🤖 AI Responses</h4>
+        <p>Get clear answers generated using Gemini AI.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+with f3:
+
+    st.markdown("""
+    <div class="feature-card">
+        <h4>📑 Source References</h4>
+        <p>Review retrieved PDF filenames and page numbers.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+st.write("")
+
+# ==================================================
+# 14. CHAT SECTION
+# ==================================================
+
+st.markdown(
+    '<div class="section-heading">💬 Chat with your HR Assistant</div>',
+    unsafe_allow_html=True
+)
+
+st.caption(
+    "Ask questions about company policies, employee benefits, "
+    "leave, salary, travel and more."
+)
+
+# ==================================================
+# 15. SAMPLE QUESTIONS
+# ==================================================
+
+if not st.session_state.messages:
+
+    st.markdown("#### 👋 Welcome! How can I help you today?")
+
+    st.write("Try one of these questions:")
+
+    sample_questions = [
+        "How many days of earned leave do employees get per month?",
+        "What is the maternity leave policy?",
+        "When are employees paid their salary?",
+        "What is the work from home policy?",
+        "What is the travel allowance policy?",
+        "What is the resignation notice period?"
+    ]
+
+    for i in range(0, len(sample_questions), 2):
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            if st.button(
+                "💡 " + sample_questions[i],
+                key=f"sample_{i}",
+                use_container_width=True
+            ):
+
+                st.session_state.selected_question = (
+                    sample_questions[i]
+                )
+
+        with c2:
+
+            if i + 1 < len(sample_questions):
+
+                if st.button(
+                    "💡 " + sample_questions[i + 1],
+                    key=f"sample_{i+1}",
+                    use_container_width=True
+                ):
+
+                    st.session_state.selected_question = (
+                        sample_questions[i + 1]
+                    )
+
+
+# ==================================================
+# 16. DISPLAY CHAT HISTORY
+# ==================================================
 
 for message in st.session_state.messages:
+
     with st.chat_message(message["role"]):
+
         st.markdown(message["content"])
 
-        if message["role"] == "assistant" and message.get("sources"):
-            st.markdown("#### 📄 Retrieved PDF Sources")
+        if message["role"] == "assistant":
 
-            for source in message["sources"]:
+            for source in message.get("sources", []):
+
                 with st.expander(
-                    f"📘 {source['source']} | Page {source['page']}"
+                    f"📄 {source['source']} | Page {source['page']}"
                 ):
+
                     st.write(source["text"])
 
-question = st.chat_input("✨ Type your HR question here...")
+
+# ==================================================
+# 17. HANDLE USER QUESTION
+# ==================================================
+
+question = st.chat_input(
+    "Ask your HR question here..."
+)
+
+if st.session_state.selected_question:
+
+    question = st.session_state.selected_question
+    st.session_state.selected_question = ""
+
 
 if question:
+
     st.session_state.messages.append({
         "role": "user",
         "content": question
     })
 
     with st.chat_message("user"):
+
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        with st.spinner("🔍 Searching HR documents and generating answer..."):
+
+        with st.spinner(
+            "🔍 Searching HR documents and generating your answer..."
+        ):
+
             try:
-                answer, sources = ask_bot(question)
+
+                answer, sources = generate_answer(question)
 
                 st.markdown(answer)
 
                 if sources:
-                    st.markdown("#### 📄 Retrieved PDF Sources")
+
+                    st.markdown("#### 📑 Retrieved Sources")
 
                     for source in sources:
+
                         with st.expander(
                             f"📘 {source['source']} | Page {source['page']}"
                         ):
+
                             st.write(source["text"])
 
                 st.session_state.messages.append({
@@ -307,15 +750,27 @@ if question:
                     "sources": sources
                 })
 
-            except Exception as e:
-                st.error(f"Something went wrong: {e}")
+            except Exception as error:
 
-# ---------------- FOOTER ----------------
+                st.error(
+                    f"Unable to generate an answer: {error}"
+                )
+
+
+# ==================================================
+# 18. FOOTER
+# ==================================================
+
 st.divider()
 
 st.markdown("""
-<div style="text-align:center; color:#6366f1; padding:12px;">
-    <b>💜 Intelligent RAG HR Assistant</b><br>
-    <small>Powered by Retrieval-Augmented Generation | Gemini AI | Streamlit</small>
+<div class="footer">
+    <b style="color:#312e81;">NexaHR | Intelligent RAG HR Assistant</b>
+    <br>
+    AI-Powered Employee Support System
+    <br>
+    Built with Python • Streamlit • Gemini AI • PDF Retrieval
+    <br><br>
+    © 2026 NexaHR. Academic Project Demonstration.
 </div>
 """, unsafe_allow_html=True)
