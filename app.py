@@ -4,20 +4,12 @@ import re
 from pypdf import PdfReader
 from google import genai
 
-# ==================================================
-# 1. PAGE CONFIGURATION
-# ==================================================
-
 st.set_page_config(
     page_title="NexaHR | Intelligent HR Assistant",
     page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-# ==================================================
-# 2. CUSTOM CSS
-# ==================================================
 
 st.markdown("""
 <style>
@@ -31,8 +23,6 @@ html, body, [class*="css"] {
     background: #f4f6fc;
 }
 
-/* SIDEBAR */
-
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, #101b3c, #252d59);
 }
@@ -40,8 +30,6 @@ html, body, [class*="css"] {
 [data-testid="stSidebar"] * {
     color: #ffffff !important;
 }
-
-/* HEADER */
 
 .hero {
     background: linear-gradient(120deg, #111c40, #3730a3, #6d28d9);
@@ -64,8 +52,6 @@ html, body, [class*="css"] {
     font-size: 15px;
 }
 
-/* HEADINGS */
-
 h2, h3, h4 {
     color: #172554 !important;
     font-weight: 800 !important;
@@ -76,8 +62,6 @@ h2, h3, h4 {
     font-size: 23px;
     font-weight: 800;
 }
-
-/* DASHBOARD CARDS */
 
 .metric-card {
     background: #ffffff;
@@ -100,8 +84,6 @@ h2, h3, h4 {
     margin-top: 5px;
 }
 
-/* FEATURE CARDS */
-
 .feature-card {
     background: #ffffff;
     padding: 18px;
@@ -118,8 +100,6 @@ h2, h3, h4 {
     color: #475569 !important;
     font-size: 13px;
 }
-
-/* CHAT MESSAGES */
 
 [data-testid="stChatMessage"] {
     background: #ffffff !important;
@@ -144,8 +124,6 @@ h2, h3, h4 {
 [data-testid="stChatMessage"] h4 {
     color: #172554 !important;
 }
-
-/* CHAT INPUT - DARK PURPLE + BOLD WHITE TEXT */
 
 [data-testid="stChatInput"] {
     background: #312e81 !important;
@@ -187,14 +165,10 @@ h2, h3, h4 {
     color: #ffffff !important;
 }
 
-/* BUTTONS */
-
 .stButton button {
     border-radius: 10px !important;
     font-weight: 600 !important;
 }
-
-/* SOURCE EXPANDERS */
 
 [data-testid="stExpander"] {
     background: #ffffff !important;
@@ -207,8 +181,6 @@ h2, h3, h4 {
     color: #172554 !important;
 }
 
-/* FOOTER */
-
 .footer {
     text-align: center;
     padding: 20px;
@@ -218,11 +190,6 @@ h2, h3, h4 {
 </style>
 """, unsafe_allow_html=True)
 
-
-# ==================================================
-# 3. HEADER
-# ==================================================
-
 st.markdown("""
 <div class="hero">
     <h1>🤖 NexaHR</h1>
@@ -231,21 +198,11 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-
-# ==================================================
-# 4. SESSION STATE
-# ==================================================
-
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 if "selected_question" not in st.session_state:
     st.session_state.selected_question = ""
-
-
-# ==================================================
-# 5. LOAD HR DOCUMENTS
-# ==================================================
 
 @st.cache_data
 def load_documents():
@@ -280,18 +237,12 @@ def load_documents():
 
     return documents
 
-
 try:
     documents = load_documents()
 
 except Exception as error:
     st.error(f"Document loading error: {error}")
     st.stop()
-
-
-# ==================================================
-# 6. CREATE TEXT CHUNKS
-# ==================================================
 
 def create_chunks():
 
@@ -320,13 +271,7 @@ def create_chunks():
 
     return all_chunks
 
-
 chunks = create_chunks()
-
-
-# ==================================================
-# 7. KEYWORD RETRIEVAL
-# ==================================================
 
 STOP_WORDS = {
     "the", "is", "are", "a", "an", "of", "to",
@@ -336,7 +281,6 @@ STOP_WORDS = {
     "please", "tell", "about", "company", "employee"
 }
 
-
 def tokenize(text):
 
     words = re.findall(r"[a-zA-Z0-9]+", text.lower())
@@ -345,7 +289,6 @@ def tokenize(text):
         word for word in words
         if word not in STOP_WORDS
     ]
-
 
 def retrieve_context(question):
 
@@ -396,11 +339,6 @@ def retrieve_context(question):
 
     return selected
 
-
-# ==================================================
-# 8. GEMINI API CONNECTION
-# ==================================================
-
 try:
 
     api_key = st.secrets["GEMINI_API_KEY"]
@@ -414,11 +352,6 @@ except Exception:
     )
 
     st.stop()
-
-
-# ==================================================
-# 9. HR QUESTION VALIDATION
-# ==================================================
 
 def is_hr_question(question):
 
@@ -440,11 +373,6 @@ def is_hr_question(question):
     }
 
     return bool(words.intersection(hr_keywords))
-
-
-# ==================================================
-# 10. GENERATE AI ANSWER
-# ==================================================
 
 def generate_answer(question):
 
@@ -515,11 +443,6 @@ Provide a clear and helpful answer.
 
     return answer, results
 
-
-# ==================================================
-# 11. SIDEBAR
-# ==================================================
-
 with st.sidebar:
 
     st.markdown("# 💜 NexaHR")
@@ -565,11 +488,6 @@ with st.sidebar:
 
     st.caption("Powered by Gemini AI and Streamlit")
 
-
-# ==================================================
-# 12. DASHBOARD
-# ==================================================
-
 st.markdown(
     '<div class="section-heading">📊 HR Assistant Dashboard</div>',
     unsafe_allow_html=True
@@ -606,13 +524,7 @@ with col3:
     </div>
     """, unsafe_allow_html=True)
 
-
 st.write("")
-
-
-# ==================================================
-# 13. FEATURE CARDS
-# ==================================================
 
 st.markdown(
     '<div class="section-heading">✨ What Can NexaHR Do?</div>',
@@ -648,13 +560,7 @@ with f3:
     </div>
     """, unsafe_allow_html=True)
 
-
 st.write("")
-
-
-# ==================================================
-# 14. CHAT SECTION
-# ==================================================
 
 st.markdown(
     '<div class="section-heading">💬 Chat with your HR Assistant</div>',
@@ -665,11 +571,6 @@ st.caption(
     "Ask about company policies, employee benefits, "
     "leave, salary and travel."
 )
-
-
-# ==================================================
-# 15. SAMPLE QUESTIONS
-# ==================================================
 
 if not st.session_state.messages:
 
@@ -712,11 +613,6 @@ if not st.session_state.messages:
 
                     st.session_state.selected_question = sample_questions[i + 1]
 
-
-# ==================================================
-# 16. CHAT HISTORY
-# ==================================================
-
 for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
@@ -733,18 +629,12 @@ for message in st.session_state.messages:
 
                     st.write(source["text"])
 
-
-# ==================================================
-# 17. CHAT INPUT AND RESPONSE
-# ==================================================
-
 question = st.chat_input("Ask your HR question here...")
 
 if st.session_state.selected_question:
 
     question = st.session_state.selected_question
     st.session_state.selected_question = ""
-
 
 if question:
 
@@ -791,11 +681,6 @@ if question:
                 st.error(
                     f"Unable to generate an answer: {error}"
                 )
-
-
-# ==================================================
-# 18. FOOTER
-# ==================================================
 
 st.divider()
 
